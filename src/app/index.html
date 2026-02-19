@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Project Ethan - TTS Tester</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: auto; padding: 2em; }
+        input { width: 100%; padding: 8px; margin-bottom: 1em; }
+        button { padding: 10px 15px; }
+        #status { font-style: italic; color: #555; }
+    </style>
+</head>
+<body>
+    <h1>Ethan TTS Test Harness</h1>
+    <p>Type a question below and hear Ethan's response.</p>
+    
+    <input type="text" id="queryInput" placeholder="e.g., Who are you?">
+    <button id="askBtn">Ask Ethan</button>
+    <p id="status">Status: Idle</p>
+
+    <h2>Response:</h2>
+    <audio id="audioPlayer" controls></audio>
+
+    <script>
+        const queryInput = document.getElementById('queryInput');
+        const askBtn = document.getElementById('askBtn');
+        const statusEl = document.getElementById('status');
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        askBtn.onclick = async () => {
+            const query = queryInput.value;
+            if (!query) {
+                alert("Please enter a question.");
+                return;
+            }
+
+            statusEl.textContent = 'Status: Thinking...';
+            askBtn.disabled = true;
+
+            try {
+                // Use the Fetch API to send the text to our new endpoint
+                const response = await fetch('/api/tts-test', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: query })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.statusText}`);
+                }
+
+                // The response is the raw audio data (a 'Blob')
+                const audioBlob = await response.blob();
+                
+                // Create a temporary URL for the audio blob to play it
+                const audioUrl = URL.createObjectURL(audioBlob);
+                
+                audioPlayer.src = audioUrl;
+                audioPlayer.play();
+                
+                statusEl.textContent = 'Status: Response received.';
+
+            } catch (error) {
+                console.error("Error:", error);
+                statusEl.textContent = `Status: Error! ${error.message}`;
+            } finally {
+                askBtn.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>
